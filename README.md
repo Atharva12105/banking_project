@@ -46,6 +46,24 @@ var result = transactionService.process(request);
 
 The service checks for an existing transaction ID before processing, then relies on the unique primary key on `bank_transaction.transaction_id` as the concurrency-safe idempotency barrier. It takes PostgreSQL row locks with `SELECT ... FOR UPDATE` in ascending account-ID order. This serializes updates to shared accounts and provides a consistent lock order for transfers.
 
+## Concurrent processing
+
+Run the mandatory withdrawal scenario, which creates a dedicated account at ₹10,000 and submits ₹7,000 and ₹5,000 withdrawals at the same time:
+
+```bash
+java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --concurrency-demo
+```
+
+The scenario account and its transactions are retained in the database for audit. The output reports both outcomes, the final balance, and PASS/FAIL.
+
+Run the 50,000-deposit performance comparison using 1, 5, 10, and 20 workers:
+
+```bash
+java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate
+```
+
+You can supply a smaller transaction count while developing, for example `--simulate 1000`. The simulator uses a fixed-size `ThreadPoolExecutor`, a bounded queue, and a bounded in-flight submission window. It prints successes, rejections, failures, errors, elapsed time, and transactions per second, then appends the measurements to `performance-results.csv`. Each run writes transactions to the database and adds ₹1 per successful deposit across the three sample accounts.
+
 ## Database resources
 
 - `src/main/resources/db/schema.sql` - normalized tables, constraints, and indexes
@@ -62,5 +80,5 @@ docs/                               Architecture and design notes
 
 ## Planned assignment evidence
 
-The next milestones are a simulator using a bounded `ExecutorService`, JUnit 5 unit and PostgreSQL integration tests, query-plan notes for three reports, and comparable 50,000-transaction runs at 1, 5, 10, and 20 workers. Those results should be measured and written into `docs/performance-results.md` after the runner exists.
+Remaining assignment evidence includes automated JUnit 5 unit and PostgreSQL integration tests, query-plan notes for three reports, and analysis of the measured performance results.
 # banking_project

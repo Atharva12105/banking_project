@@ -13,6 +13,18 @@ public final class Main {
         }
 
         try (HikariDataSource dataSource = (HikariDataSource) DbConfig.createDataSource()) {
+            if (args.length == 1 && "--concurrency-demo".equals(args[0])) {
+                ConcurrencyScenario.run(dataSource);
+                return;
+            }
+            if (args.length == 1 && "--simulate".equals(args[0])) {
+                TransactionSimulator.run(dataSource, TransactionSimulator.DEFAULT_TRANSACTION_COUNT);
+                return;
+            }
+            if (args.length == 2 && "--simulate".equals(args[0])) {
+                TransactionSimulator.run(dataSource, Integer.parseInt(args[1]));
+                return;
+            }
             TransactionRequest request = parseRequest(args);
             TransactionResult result = new TransactionService(dataSource).process(request);
             System.out.printf("Transaction %s: %s%n", result.transactionId(), result.status());
@@ -61,6 +73,8 @@ public final class Main {
         System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --deposit TXN_ID ACCOUNT AMOUNT");
         System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --withdraw TXN_ID ACCOUNT AMOUNT");
         System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --transfer TXN_ID SOURCE DESTINATION AMOUNT");
+        System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --concurrency-demo");
+        System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate [TRANSACTION_COUNT]");
         System.err.println("Database settings: DB_URL, DB_USER, DB_PASSWORD, DB_POOL_SIZE");
     }
 }

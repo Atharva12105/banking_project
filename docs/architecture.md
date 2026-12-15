@@ -15,7 +15,7 @@ flowchart LR
     Commit --> Result[Return SUCCESS]
 ```
 
-The bounded executor belongs to the workload runner, which will be added in a later milestone. The transaction service itself is synchronous and safe to call from multiple worker threads because each request has its own JDBC connection and database transaction.
+The simulator submits work through a fixed-size `ThreadPoolExecutor` with a bounded queue. It limits the number of submitted-but-not-yet-completed tasks, so the submitting thread does not become an extra worker. The synchronous transaction service gives each task its own JDBC connection and database transaction.
 
 ## Entity relationships
 
