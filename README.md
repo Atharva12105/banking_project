@@ -70,6 +70,19 @@ You can supply a smaller transaction count while developing, for example `--simu
 - `src/main/resources/db/seed.sql` - repeatable sample data
 - `src/main/resources/db/reports.sql` - five required reports
 
+## Run automated tests
+
+Integration tests use a dedicated PostgreSQL database and never default to `banking_db`. Create a database such as `banking_test_db`, then set these variables in the terminal:
+
+```bash
+export TEST_DB_URL=jdbc:postgresql://localhost:5432/banking_test_db
+export TEST_DB_USER=postgres
+export TEST_DB_PASSWORD='your_postgres_password'
+mvn test
+```
+
+The unit tests cover request validation without a database. The PostgreSQL integration tests create uniquely named customer and account rows, exercise the transaction service, then remove their rows. One integration test repeats the simultaneous ₹7,000/₹5,000 withdrawal scenario 20 times.
+
 ## Project map
 
 ```text

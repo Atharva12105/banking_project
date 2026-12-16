@@ -59,10 +59,10 @@ public final class TransactionSimulator {
         executor.prestartAllCoreThreads();
 
         CompletionService<TransactionResult> completions = new ExecutorCompletionService<>(executor);
-        // Keep one queue slot spare: task completion can be reported just before a
-        // worker dequeues the next task, so an exact-capacity window could reject
-        // a submission during that brief hand-off.
-        int maximumInFlight = workers + queueCapacity - 1;
+        // Count running and queued tasks together. Keeping this at or below the
+        // queue capacity guarantees submissions remain bounded even before idle
+        // workers have drained queued tasks.
+        int maximumInFlight = queueCapacity;
         long started = System.nanoTime();
         try {
             long successes = 0;
