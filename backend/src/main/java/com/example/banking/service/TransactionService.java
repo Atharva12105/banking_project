@@ -1,4 +1,6 @@
-package com.example.banking;
+package com.example.banking.service;
+
+import com.example.banking.*;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

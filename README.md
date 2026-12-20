@@ -1,101 +1,119 @@
 # Banking Transaction System
 
-A Java 17 and PostgreSQL transaction processor for deposits, withdrawals, and transfers. This repository is being built in assignment-sized milestones. It currently provides database initialization and terminal commands for transactions; the concurrent workload runner and automated tests are the next implementation steps.
+A local banking transaction project with a Java 17 and PostgreSQL backend, a REST API, and a React interface. It supports deposits, withdrawals, and transfers, including concurrent processing with database row locks.
 
-## Stack
-
-- Java 17 and Maven
-- PostgreSQL 17
-- JDBC with HikariCP
-- SLF4J and Logback
-
-## Start PostgreSQL
-
-Install and start PostgreSQL 17 locally, then create a database named `banking_db` and a user with permission to create tables.
-
-The default connection is `jdbc:postgresql://localhost:5432/banking_db`, user `postgres`, password `postgres`. Override it with `DB_URL`, `DB_USER`, and `DB_PASSWORD`. `DB_POOL_SIZE` sets the JDBC connection pool size (default 20).
-
-## Initialize the database
-
-```bash
-mvn package
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --init-db
-```
-
-Initialization creates the schema and inserts sample customers and accounts. Both scripts are safe to run again. Sample accounts include `ACC1001` (₹10,000), `ACC1002` (₹2,500), and `ACC2001` (₹5,000).
-
-## Submit a transaction
-
-After initialization, use one of these commands:
-
-```bash
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --deposit TXN-001 ACC1001 125.00
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --withdraw TXN-002 ACC1001 75.00
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --transfer TXN-003 ACC1001 ACC2001 50.00
-```
-
-Use a new transaction ID for each request. The service rejects duplicate IDs. A successful result is returned only after commit. Rejected business requests are recorded with a reason, while database failures are rolled back and recorded as failed when the database is available.
-
-The Java API is `TransactionService.process(TransactionRequest)`. For example:
-
-```java
-var request = TransactionRequest.transfer(
-    "TXN100234", "ACC1001", "ACC2001", new BigDecimal("125.00"));
-var result = transactionService.process(request);
-```
-
-The service checks for an existing transaction ID before processing, then relies on the unique primary key on `bank_transaction.transaction_id` as the concurrency-safe idempotency barrier. It takes PostgreSQL row locks with `SELECT ... FOR UPDATE` in ascending account-ID order. This serializes updates to shared accounts and provides a consistent lock order for transfers.
-
-## Concurrent processing
-
-Run the mandatory withdrawal scenario, which creates a dedicated account at ₹10,000 and submits ₹7,000 and ₹5,000 withdrawals at the same time:
-
-```bash
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --concurrency-demo
-```
-
-The scenario account and its transactions are retained in the database for audit. The output reports both outcomes, the final balance, and PASS/FAIL.
-
-Run the 50,000-deposit performance comparison using 1, 5, 10, and 20 workers:
-
-```bash
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate
-```
-
-You can supply a smaller transaction count while developing, for example `--simulate 1000`. The simulator uses a fixed-size `ThreadPoolExecutor`, a bounded queue, and a bounded in-flight submission window. It prints successes, rejections, failures, errors, elapsed time, and transactions per second, then appends the measurements to `performance-results.csv`. Each run writes transactions to the database and adds ₹1 per successful deposit across the three sample accounts.
-
-## Database resources
-
-- `src/main/resources/db/schema.sql` - normalized tables, constraints, and indexes
-- `src/main/resources/db/seed.sql` - repeatable sample data
-- `src/main/resources/db/reports.sql` - five required reports
-- `src/main/resources/db/explain.sql` - three `EXPLAIN (ANALYZE, BUFFERS)` queries
-- `docs/sample-logs.log` - sample structured application logs
-- `docs/performance-results.md` - benchmark method and results table
-- `docs/query-plan-analysis.md` - query-plan observations
-
-## Run automated tests
-
-Integration tests use a dedicated PostgreSQL database and never default to `banking_db`. Create a database such as `banking_test_db`, then set these variables in the terminal:
-
-```bash
-export TEST_DB_URL=jdbc:postgresql://localhost:5432/banking_test_db
-export TEST_DB_USER=postgres
-export TEST_DB_PASSWORD='your_postgres_password'
-mvn test
-```
-
-The unit tests cover request validation without a database. The PostgreSQL integration tests create uniquely named customer and account rows, exercise the transaction service, then remove their rows. One integration test repeats the simultaneous ₹7,000/₹5,000 withdrawal scenario 20 times.
-
-## Project map
+## Project layout
 
 ```text
-src/main/java/com/example/banking/  Transaction service and domain types
-src/main/resources/db/              Schema, seed data, and reports
-docs/                               Architecture and design notes
+backend/                         Maven backend
+  src/main/java/com/example/banking/
+    config/                      Spring application setup
+    controller/                  REST endpoints and API errors
+    domain/                      API read models
+    dto/                         HTTP request shapes
+    repository/                  Database reads
+    service/                     Transaction processing
+    *.java                       Transaction models and CLI
+  src/main/resources/db/         Schema, seed, reports, and query plans
+  src/test/java/                 JUnit unit and PostgreSQL integration tests
+frontend/                        React + Vite browser application
+docs/                            Assignment notes and evidence
+performance-results.csv          Simulator measurements
 ```
 
-## Planned assignment evidence
+## Requirements
 
-Remaining assignment evidence includes automated JUnit 5 unit and PostgreSQL integration tests, query-plan notes for three reports, and analysis of the measured performance results.
-# banking_project
+- Java 17 and Maven
+- PostgreSQL
+- Node.js 20.19+ or 22.12+ and npm
+
+## Configure the database
+
+Create a PostgreSQL database named `banking_db` and a user with permission to create tables. The backend defaults to `jdbc:postgresql://localhost:5432/banking_db`, username `postgres`, password `postgres`. Set `DB_URL`, `DB_USER`, and `DB_PASSWORD` in the terminal before running the backend to use different credentials. `DB_POOL_SIZE` defaults to 20.
+
+For example:
+
+```bash
+export DB_URL='jdbc:postgresql://localhost:5432/banking_db'
+export DB_USER='postgres'
+export DB_PASSWORD='your_postgres_password'
+```
+
+Initialize the schema and sample accounts from the repository root:
+
+```bash
+mvn -f backend/pom.xml package
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --init-db
+```
+
+Sample accounts include `ACC1001` (₹10,000), `ACC1002` (₹2,500), and `ACC2001` (₹5,000).
+
+## Run the React app and API
+
+Open two terminals at the repository root. In the first, start the REST API:
+
+```bash
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --server
+```
+
+In the second, install the frontend packages and start its local development server:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite (usually `http://localhost:5173`). The interface loads account balances and lets you submit deposits, withdrawals, and transfers. It sends requests to the backend at port 8080 through Vite’s local `/api` proxy.
+
+The API endpoints are:
+
+- `GET /api/accounts` — list accounts and current balances
+- `POST /api/transactions` — submit a transaction
+
+Example request body:
+
+```json
+{
+  "transactionId": "TXN-001",
+  "type": "DEPOSIT",
+  "amount": 125.00,
+  "sourceAccount": null,
+  "destinationAccount": "ACC1001"
+}
+```
+
+## Terminal commands
+
+The original CLI remains available:
+
+```bash
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --deposit TXN-001 ACC1001 125.00
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --withdraw TXN-002 ACC1001 75.00
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --transfer TXN-003 ACC1001 ACC2001 50.00
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --concurrency-demo
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate 1000
+```
+
+The transaction service checks transaction IDs for duplicates and relies on the database primary key for concurrency-safe idempotency. It locks account rows in ascending account-ID order with `SELECT ... FOR UPDATE`, validates balances, and commits balance changes and audit records together.
+
+## Tests
+
+Integration tests use a separate PostgreSQL database. Set `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD` before running them. The unit tests validate requests without a database.
+
+```bash
+export TEST_DB_URL='jdbc:postgresql://localhost:5432/banking_test_db'
+export TEST_DB_USER='postgres'
+export TEST_DB_PASSWORD='your_postgres_password'
+mvn -f backend/pom.xml test
+```
+
+## Assignment evidence
+
+- `backend/src/main/resources/db/schema.sql` — tables, constraints, and indexes
+- `backend/src/main/resources/db/seed.sql` — sample customers and accounts
+- `backend/src/main/resources/db/reports.sql` — SQL reports
+- `backend/src/main/resources/db/explain.sql` — three query plan statements
+- `docs/sample-logs.log` — structured log examples
+- `docs/performance-results.md` and `performance-results.csv` — benchmark method and measurements
+- `docs/query-plan-analysis.md` — query-plan notes

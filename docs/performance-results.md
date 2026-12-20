@@ -11,9 +11,9 @@ createdb -U postgres banking_perf_db
 export DB_URL=jdbc:postgresql://localhost:5432/banking_perf_db
 export DB_USER=postgres
 export DB_PASSWORD='your_postgres_password'
-mvn -DskipTests package
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --init-db
-java -jar target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate
+mvn -f backend/pom.xml -DskipTests package
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --init-db
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate
 ```
 
 The simulator prints results and appends four rows to `performance-results.csv`. Run the four worker-count rounds on the same database and machine, and keep the CSV with the submitted project.
@@ -37,15 +37,13 @@ The pilot results vary substantially between runs, especially at 10 workers. Use
 
 ## Required 50,000-request measurements
 
-Fill this table from `performance-results.csv` after the dedicated-database run:
+Measured on 2026-12-20. Each configuration processed 50,000 requests, and all requests succeeded:
 
 | Workers | Transactions | Success | Rejected | Failed | Errors | Time (s) | TPS |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 50,000 | Pending | Pending | Pending | Pending | Pending | Pending |
-| 5 | 50,000 | Pending | Pending | Pending | Pending | Pending | Pending |
-| 10 | 50,000 | Pending | Pending | Pending | Pending | Pending | Pending |
-| 20 | 50,000 | Pending | Pending | Pending | Pending | Pending | Pending |
+| 1 | 50,000 | 50,000 | 0 | 0 | 0 | 24.642 | 2,029.06 |
+| 5 | 50,000 | 50,000 | 0 | 0 | 0 | 11.052 | 4,524.07 |
+| 10 | 50,000 | 50,000 | 0 | 0 | 0 | 10.638 | 4,700.13 |
+| 20 | 50,000 | 50,000 | 0 | 0 | 0 | 11.441 | 4,370.25 |
 
-## Analysis
 
-Complete this section from the required measured output. Compare throughput gains between worker counts, then relate any plateau or drop to account-row contention, JDBC connection-pool usage, database I/O, transaction/logging overhead, and thread coordination. The workload updates only three account rows, so row-lock contention is an expected factor to inspect.

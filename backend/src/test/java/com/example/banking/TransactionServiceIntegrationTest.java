@@ -1,5 +1,6 @@
 package com.example.banking;
 
+import com.example.banking.service.TransactionService;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import org.junit.jupiter.api.AfterAll;

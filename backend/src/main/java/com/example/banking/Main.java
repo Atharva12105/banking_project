@@ -1,5 +1,6 @@
 package com.example.banking;
 
+import com.example.banking.service.TransactionService;
 import com.zaxxer.hikari.HikariDataSource;
 import java.math.BigDecimal;
 
@@ -7,6 +8,11 @@ public final class Main {
     private Main() {}
 
     public static void main(String[] args) {
+        if (args.length > 0 && "--server".equals(args[0])) {
+            com.example.banking.config.BankingApplication.main(
+                    java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
         if (args.length == 1 && "--init-db".equals(args[0])) {
             initializeDatabase();
             return;
@@ -75,6 +81,7 @@ public final class Main {
         System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --transfer TXN_ID SOURCE DESTINATION AMOUNT");
         System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --concurrency-demo");
         System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate [TRANSACTION_COUNT]");
+        System.err.println("  java -jar banking-transaction-system-1.0.0-SNAPSHOT.jar --server");
         System.err.println("Database settings: DB_URL, DB_USER, DB_PASSWORD, DB_POOL_SIZE");
     }
 }

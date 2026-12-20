@@ -21,7 +21,7 @@ WHERE status = 'SUCCESS'
 GROUP BY DATE(completed_at), transaction_type
 ORDER BY transaction_date, transaction_type;
 
--- Accounts with more than a chosen number of transactions (replace :minimum_count)
+-- Accounts with more than 5 transactions. Change 5 to the threshold you want.
 SELECT account_id, COUNT(*) AS transaction_count
 FROM (
     SELECT source_account AS account_id FROM bank_transaction WHERE source_account IS NOT NULL
@@ -29,14 +29,14 @@ FROM (
     SELECT destination_account AS account_id FROM bank_transaction WHERE destination_account IS NOT NULL
 ) account_activity
 GROUP BY account_id
-HAVING COUNT(*) > :minimum_count
+HAVING COUNT(*) > 5
 ORDER BY transaction_count DESC;
 
--- Complete transaction history for a customer
+-- Complete transaction history for a customer. Change CUST1001 as needed.
 SELECT DISTINCT c.customer_id, t.*
 FROM customer c
 JOIN account a ON a.customer_id = c.customer_id
 JOIN bank_transaction t
   ON t.source_account = a.account_id OR t.destination_account = a.account_id
-WHERE c.customer_id = :customer_id
+WHERE c.customer_id = 'CUST1001'
 ORDER BY t.created_at DESC;
