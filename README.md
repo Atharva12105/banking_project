@@ -69,6 +69,10 @@ You can supply a smaller transaction count while developing, for example `--simu
 - `src/main/resources/db/schema.sql` - normalized tables, constraints, and indexes
 - `src/main/resources/db/seed.sql` - repeatable sample data
 - `src/main/resources/db/reports.sql` - five required reports
+- `src/main/resources/db/explain.sql` - three `EXPLAIN (ANALYZE, BUFFERS)` queries
+- `docs/sample-logs.log` - sample structured application logs
+- `docs/performance-results.md` - benchmark method and results table
+- `docs/query-plan-analysis.md` - query-plan observations
 
 ## Run automated tests
 
