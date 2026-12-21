@@ -97,6 +97,21 @@ java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulat
 
 The transaction service checks transaction IDs for duplicates and relies on the database primary key for concurrency-safe idempotency. It locks account rows in ascending account-ID order with `SELECT ... FOR UPDATE`, validates balances, and commits balance changes and audit records together.
 
+## Run the performance comparison
+
+Use a dedicated performance database because the simulator inserts 50,000 ₹1 deposits for each worker count and increases account balances. Create `banking_perf_db` in pgAdmin, or use `createdb` if it is installed. From the repository root, configure the backend to use it:
+
+```bash
+export DB_URL='jdbc:postgresql://localhost:5432/banking_perf_db'
+export DB_USER='postgres'
+export DB_PASSWORD='your_postgres_password'
+mvn -f backend/pom.xml -DskipTests package
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --init-db
+java -jar backend/target/banking-transaction-system-1.0.0-SNAPSHOT.jar --simulate
+```
+
+The default simulator compares 1, 5, 10, and 20 workers, with 50,000 transactions at each setting. It appends the results to `performance-results.csv` in the repository root. Run it from the repository root so the CSV is written there. The `DB_URL`, `DB_USER`, and `DB_PASSWORD` settings apply only to the terminal session where they are exported.
+
 ## Tests
 
 Integration tests use a separate PostgreSQL database. Set `TEST_DB_URL`, `TEST_DB_USER`, and `TEST_DB_PASSWORD` before running them. The unit tests validate requests without a database.
